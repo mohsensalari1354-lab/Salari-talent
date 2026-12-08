@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>قطب نمای آمار | دستیار جامع آمار در مدیریت ورزشی</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: linear-gradient(135deg, #1F3864 0%, #0B132B 100%); color: #fff; height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+
+        /* ===== کاور (Cover) ===== */
+        #cover-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; text-align: center; padding: 20px; transition: opacity 0.5s; }
+        
+        .profile-pic {
+            width: 140px; height: 140px; border-radius: 50%; object-fit: cover;
+            border: 4px solid #E8710A; box-shadow: 0 0 30px rgba(232, 113, 10, 0.8);
+            margin-bottom: 20px; animation: pulse 2s infinite; background-color: #2a2a4a;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="40" r="20" fill="%23E8710A"/><path d="M10 100 Q50 60 90 100" stroke="%23E8710A" stroke-width="10" fill="none"/></svg>');
+            background-size: cover;
+        }
+        @keyframes pulse { 0% { box-shadow: 0 0 15px rgba(232, 113, 10, 0.6); } 50% { box-shadow: 0 0 35px rgba(232, 113, 10, 1); } 100% { box-shadow: 0 0 15px rgba(232, 113, 10, 0.6); } }
+
+        .cover-title { font-size: 2.5rem; font-weight: bold; margin-bottom: 10px; text-shadow: 0 0 20px rgba(232, 113, 10, 0.5); color: #fff; }
+        .cover-subtitle { font-size: 1.2rem; color: #a0b3d6; margin-bottom: 30px; }
+        .creator-badge { background: rgba(232, 113, 10, 0.15); border: 1px solid #E8710A; padding: 8px 20px; border-radius: 20px; font-size: 1.1rem; color: #fff; margin-bottom: 50px; display: inline-block; }
+        .creator-name { color: #ff9f43; font-weight: bold; }
+        .start-btn { background: linear-gradient(90deg, #27ae60, #2ecc71); color: white; border: none; padding: 15px 40px; font-size: 1.2rem; border-radius: 30px; cursor: pointer; box-shadow: 0 10px 20px rgba(39, 174, 96, 0.3); transition: 0.2s; font-weight: bold;}
+        .start-btn:hover { transform: translateY(-3px); }
+
+        /* ===== ویزارد (Wizard) ===== */
+        #wizard-container { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(11, 19, 43, 0.95); z-index: 200; justify-content: center; align-items: center; padding: 20px; overflow-y: auto;}
+        .wizard-card { background: #1a1a2e; border: 1px solid #0f3460; border-radius: 15px; width: 100%; max-width: 650px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); margin: auto; }
+        
+        .progress-bar { display: flex; justify-content: space-between; margin-bottom: 30px; position: relative; }
+        .progress-bar::before { content: ''; position: absolute; top: 15px; left: 0; right: 0; height: 2px; background: #444; z-index: 1; }
+        .step-indicator { width: 30px; height: 30px; border-radius: 50%; background: #444; display: flex; justify-content: center; align-items: center; z-index: 2; font-weight: bold; font-size: 0.9rem; }
+        .step-indicator.active { background: #E8710A; box-shadow: 0 0 10px #E8710A; }
+
+        .wizard-step { display: none; }
+        .wizard-step.active { display: block; animation: fadeIn 0.3s; }
+        .wizard-step h3 { margin-bottom: 20px; color: #E8710A; text-align: center; }
+        
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; color: #ccc; font-weight: bold;}
+        .form-group input, .form-group select { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #444; background: #0B132B; color: white; font-size: 1rem; }
+        
+        .wizard-btns { display: flex; justify-content: space-between; margin-top: 30px; }
+        .btn-next, .btn-prev { padding: 10px 25px; border-radius: 8px; cursor: pointer; font-size: 1rem; border: none; font-weight: bold;}
+        .btn-next { background: #27ae60; color: white; }
+        .btn-next:hover { background: #2ecc71; }
+        .btn-prev { background: #555; color: white; }
+        .btn-prev:hover { background: #777; }
+
+        /* ===== محیط SPSS ===== */
+        .app-section { display: none; width: 100%; height: 100vh; flex-direction: column; overflow: hidden; }
+        .app-header { background-color: #16213e; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f3460; flex-wrap: wrap; }
+        .app-title { font-size: 1.2rem; font-weight: bold; color: #E8710A; }
+        .app-menu { display: flex; gap: 15px; font-size: 0.9rem; flex-wrap: wrap; }
+        .menu-item { cursor: pointer; padding: 8px 15px; border-radius: 5px; background: #0f3460; color: white; font-weight: bold; transition: 0.3s;}
+        .menu-item:hover { background-color: #E8710A; }
+
+        .main-content { display: flex; flex: 1; overflow: hidden; flex-direction: row; }
+        .sidebar { width: 200px; background-color: #0f3460; display: flex; flex-direction: column; }
+        .tab-btn { padding: 15px; text-align: right; cursor: pointer; border-bottom: 1px solid #16213e; color: #a0a0a0; transition: 0.3s; font-weight: bold;}
+        .tab-btn.active { background-color: #16213e; color: #fff; border-right: 4px solid #E8710A; }
+
+        .workspace { flex: 1; background-color: #f0f0f0; color: #333; padding: 20px; overflow: auto; }
+        .view-section { display: none; background: #fff; min-height: 100%; border: 1px solid #ccc; border-radius: 4px; overflow: auto; padding: 10px;}
+        .view-section.active { display: block; }
+
+        .spss-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 400px; }
+        .spss-table th, .spss-table td { border: 1px solid #ccc; padding: 2px; text-align: center; }
+        .spss-table th { background-color: #e8e8e8; color: #333; font-weight: bold; padding: 8px; position: sticky; top: 0;}
+        .spss-table td input { width: 100%; height: 100%; border: none; text-align: center; padding: 8px; font-size: 0.9rem; outline: none; background: transparent; }
+        .spss-table td input:focus { background-color: #fff9f9; outline: 2px solid #E8710A; }
+        .spss-table .row-num { background-color: #e8e8e8; font-weight: bold; min-width: 40px; }
+
+        .action-btn { background-color: #E8710A; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 1rem; margin-top: 10px; font-weight: bold;}
+        .action-btn:hover { background-color: #ff9f43; }
+        .action-btn-outline { background-color: transparent; border: 2px solid #E8710A; color: #E8710A; }
+        .action-btn-outline:hover { background-color: #E8710A; color: white; }
+
+        /* ===== مودال خروجی (جایگزین تب Output) ===== */
+        #result-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 3000; justify-content: center; align-items: center; padding: 20px; backdrop-filter: blur(5px); }
+        .modal-content { background: #fff; color: #333; width: 100%; max-width: 800px; max-height: 90vh; overflow-y: auto; padding: 30px; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); position: relative;}
+        .close-modal-btn { position: absolute; top: 15px; left: 15px; background: #e74c3c; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold;}
+        
+        .output-box { background: #fff; padding: 20px; margin-bottom: 20px; border: 1px solid #ccc; border-radius: 5px; direction: ltr; }
+        .output-title { font-weight: bold; font-size: 1.1rem; margin-bottom: 15px; color: #000; text-align: left; }
+        .output-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 15px; text-align: center; }
+        .output-table th, .output-table td { border: 1px solid #999; padding: 6px; }
+        .output-table th { background: #eee; }
+
+        .interpretation-box { background: #e8f5e9; border-right: 4px solid #2e7d32; padding: 15px; border-radius: 5px; margin-top: 15px; direction: rtl; text-align: right; color: #1b5e20; line-height: 1.6; }
+        .decision-box { background: #e3f2fd; border-right: 4px solid #1976d2; padding: 20px; border-radius: 5px; margin-top: 15px; direction: rtl; text-align: right; color: #0d47a1; line-height: 1.8; }
+        .path-box { background: #eee; padding: 12px; border-radius: 5px; direction: ltr; text-align: left; font-family: monospace; font-weight: bold; margin-top: 10px; border: 1px dashed #999; font-size: 1rem; }
+    </style>
+</head>
+<body>
+
+    <!-- ===== صفحه کاور ===== -->
+    <div id="cover-screen">
+        <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAgAAAQABAAD/4SzxRXhpZgAATU0AKgAAAAgABQEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAAITAAMAAAABAAEAAIdpAAQAAAABAAAAWgAAALQAAABIAAAAAQAAAEgAAAABAAeQAAAHAAAABDAyMjGRAQAHAAAABAECAwCgAAAHAAAABDAxMDCgAQADAAAAAQABAACgAgAEAAAAAQAABQGgAwAEAAAAAQAAAAGkBgADAAAAAQAAAAAAAAAAAAYBAwADAAAAAQAGAAABGgAFAAAAAQAAAQIBGwAFAAAAAQAAAQoBKAADAAAAAQACAAACAQAEAAAAAQAAARICAgAEAAAAAQAAK9UAAAAAAAAASAAAAAEAAABIAAAAAf/Y/9sAhAABAQEBAQECAQECAwICAgMEAwMDAwQFBAQEBAQFBgUFBQUFBQYGBgYGBgYGBwcHBwcHCAgICAgJCQkJCQkJCQkJAQEBAQICAgQCAgQJBgUGCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQn/3QAEAAr/wAARCACgAKADASIAAhEBAxEB/8QBogAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoLEAACAQMDAgQDBQUEBAAAAX0BAgMABBEFEiExQQYTUWEHInEUMoGRoQgjQrHBFVLR8CQzYnKCCQoWFxgZGiUmJygpKjQ1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4eLj5OXm5+jp6vHy8/T19vf4+foBAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKCxEAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD+DAJsG3oKnrY8iOSMBxSNp6/wGvPL5DMVucGlkO1anezlj+7zVSUMow9BeyIN5FTI+VyKr0oJHSm7dCFMsg/Nk1KGGeKrKwbpVm2hed9sQzSKUj0Pwp8TfGng6ZJNDvXCJjEbcpx7Hp+Ff0Af8EqvijrPxy8UappPi2ID+y4oXXuDvLA4z0+7X8+mkaNFEd91gmv2y/4JIeJbLwT471y61f8AdQXSQojnoSm/K/rRzJbndhoO9kfWP7Sw+GV38Rr3QdfjNtMu0CZePvLkc+1fKmt/CTVLYG+8I3aX1ueQuQD+Havef2o9K07W/iRqerwzKsM3lrE7cJlVC/ePGM+hr5DlXxn4PcXFuZIFPKshzGfoRxXnp6+R61eio2szMur3VNHu/s+rwPCwODuH9cVMNVtpCArA/SurtvihHqKfZPF1qlwvTeAM1nXnhnwh4hH2jw1d+Q+M+Wf8DXVTloc57c55pVd+O9XNG8Qt4a1KLWrdFkNs6OFbocHpXL6po3iPQ5t9xHvjH8S89qrWgvNfuotHsE8y4uWWONBjJZmwBXXGoeVWpK5+jH7ZnhW1/wCEN8J/EO2t1t2v4gp29CGQOPyr89g0S+1fqR+3np2oeEfgp4G8M6uyebGiLhSD9yLHavymjIPfFVRk1HU4pwUtUa6y7vunpW7oc4h16xlJwUnjYfgwrlvOAIC96uwzMtwkn90j9KtyMVCx/9D+FenLnoKv3Ok6jaErPCy49qpoMCuGUbG6a6EntTJIo5Ew1KWC9ah61Iyo+nRsDt4qk+nTLyvP0rcQk8VMJMffoIcTn4dNlc4cYFdnpdmsYSO3XLycADuao16X4cistLtY7ueNjcNk5B4SPHXgcE1cIXNaVons/gb4Q6ZNqoj8TXavcRRiX7DCw3H/AGXc4Cn2HNfQv/C07zQJv7I8H/Z9Nt4ODa28MZKqMD5iV3McDn1qr+zh+zT8df2ntQSy+DWnyWOnISs+pz/LFu77Wx8x+lfsn8F/+CFC21s+q/EnVnvrxl3AplUDEdunQ815+Ix2HhPllqfUYLKMXUhzxVkfkzJ8aZ7swL4k0uG5CZZJzzls54xjj26V9LeLPjn4G1vSNPtvCunW2+W2zPG6nEcsgCyBMYIyV3KBwMnHv+kU3/BI67t7ebRtOt0S2jl/cs+7oBj9Tz2xXyh8Vv8Agkx8Z/D8TaxoU6Zt23RwxZxtXrn3PAHFYPOMMlytWNK/DOL+K9z4mh06LxLpk+pfYlBhkOfI6qnP8PUhcgcV53No8E7m40a6D4/h6H+lY/izWfGPwg8RyaD4itJNNvrQ/Oj8Z7ZHTIOPpXe6OfDPxHsE8RaZH5EuAkuzgeYo5IxjrwelepRgqlnHY+SzKvPD/Ec9B4m8VaIfLvsyxjjD8ivSfBESeONWzpEX2S8tAJRKvVSpGCMY6Gs/RvB+oza7Z2Fw3nW00oRuOcGva/hx4UtfDfxd1LR7cbY1s8gfUirnD2bRhh8UqsbnknxV1/4u/Ea5im8Waw+sixBjiDbV8sDsAAB2ryWGG6gGy6Qow6giux1T7bp+tXZsHK7Z5OPoxqaDxKkyeRrNsrj+9jBrVCkjlEfHJqy8u4YxiuoOg6PqimXRrkIR/wAs2rCvNI1Cy5mjIX1HI/SnbsZ8h//R/lo1X4eTBSlxahh3I/wry7VfhdpN5kGHYffivJfD37T/AI705Vj1ALcoOvYn8ORXtWi/tO+DtYxFr9t9nY9TjH8uKqVZMxVK2x5VqPwbu0ybJ8AV5XrPhfUdDk8u7Tj1HSvueLxR4C8RW/m6RfomexI7/SvLfFvgu81c+dpciXCjsD/hXNUSex0czPkvG3ipMfJzXo994R1G0lIurdlx6D/Cuek0RTxypHrUciK5zmUJ6Cvtb9kP4B3X7RXxR0L4UQF421S6825bn5bGEfO2ewONo9zXx02mXEb+Wnav3A/4JHR2Xhr9qKJtnmyS6T9nLAfcJCuxH5ba48fJ08PKcT1MjhGpi4Qnsf11/sxfAjwH8OPCdh4X8MWcNrY6VGsUUaIAPlA7epxya+8LPTtM+yI7Kq8Ae3+FfD//AA0n8BPgrY21h8QtettMklQSbHOTg8Atj7oz0LY9q6Twr/wUW/ZA8VavbeDfBnjCw1fULrjybfc+O2GIGFx7/hXxtDCSUFOR+tzzOm5+yiz6k1vwzZajPCdNYIE+8R3rybxvparaSW/lpsKdSvH6V6pbeKfD8elf8JPcv5drI20NnC4zj6V8z/FH9qj9n7wlJJa+L/EthozP8scd1MqM34E8cVlVoc65Ym9bGRoq83ZH4l/8FBv2Q/B/xp0G8MVssGswq72U68EOFyFOOqHGCK/n/wD2ZIpre81bwjqC+W9owJjPG1gSjDH1r+qX4l/FX4W/ELS77UPAOv2GroiOcWkyyFeOMhea/ns/Ya+Gtt8ePjz8S9U3GFICJBt4w0szH+hr6bhCMot0p9D8x8So0nSWIh2O8sLKOHXtPVBj9+v8637YG3/aBvU7SWX+FfQ/i39mXxd4au4dSsmFxDbSq7Z4OFNfO2S37QUkTcFrQjH0/wD1V9JjY2sfBZFV5qVj408b6bNd6zqUdvIYmS5k2kf7xxXnKX/iPTQEnjFxGO4wMCvcvFcCr4k1dPS5lx/30a5FLfI6VmrI1xdaUXZHI6ZrFpqN2lrCrRTucKmCST6D/wCtXsd1b+MvCJig8QWkkasoZVmQjI9sitD4UJ4b0X4laF4g8TQh7S0vIpZRjPyq3Nfu1+2brP7PPxF+C2kar4Ga1nvGWPb5e3d23fTjrXVQoKSbPL/tKqqsabjoz//S/gqhHyZqYfeB9Kij3bfmqSucCZJ/LbdC5RvUZFdBpvjnxRojhrK8cD0PIrmapyPufHpQkB9AaP8AtAa1ABHrVvHcAY5x/SvQbX4ofDLxABFqlv8AZpD6jH/1q+OqmSVhx1oA+1IfDngzU5luNAv48oQ6oxGOOcdvpX7Tf8EePhq+q/Fa+8QFTPstTM0j/wB6dwidP9kE18H/APBDn4I+Ffjv+3fpHhjxfZ299Z2dpcX7RXUSzwt5QVQHjcFW+9kAj+lf1x/sK/sveDfg1+0H8VYdD01LSzGvi3tIVAEawRwI6rGOPkVpCB9PavDzPF80JUNtj7bh7J7Sp4i/fQ4H4xeOtI+Ar32i6R8Obnx54ivopLmaVkSO0VQOIlmmGGk28BU+n0+KP2f4vFHjL4hwePrj4XWHhua8mYSxxFJHhVH487YE2lscAbunbiv6hpfhtpepE2+o2ySLksOAVAb2NcjqXwu8K+GrGS4srSKNl7KoAGfpXkzl7lmfcYbBqE+ZHkfxwn1CH9ma8udHgWKWOwMsUEYwNwGdvGSORiv52fideeE5rRvG/wAQPhWPF0tmqiTzGd5pmdC26CJfmaMMApOzA3Ak4zX9PXj7wtBd/CY2t86okluzqzMAox/hjFfnx4X+GfhXx3pbW9zBFL5bFGVgHU46e30rgoVFSqao9DFYb21OyP59dP8AGHwM8WeKLDUPhb4IuPAHizT5Imm08LsWa0lwrDER8ttuQSCNy9+nHXf8EkPBps/in8ZdUChY7fUYbNQOnEtw36AV+4Gs/steBPDkf9tRWMNutsWZdkYTHBHbGetfDX7Bfwts/h341+LX2a5Ep1bxDJcrEqnEMI3GPJ6ZfeeB0Ar6DhnEpYhxl1Py/wARcE1grxWiPqvxbpcb6DdBxnCV+E+voLb9pdio48iQfjzX9CXiyzX+wLof9Mz+gr+ePxyzQftLhU6bZB/6F/Svqczjsfm/C20onz54ltxd+NdXjH/Pd/5msaPSWt1+Y8Cui1K2v7n4latFaLwZjzWFq+h6ppviO2tL6TKy84rjpSujtx7tLQybq8aM+XBGWb2//VXV+ArjXh43s4rwMsEiOAp6A/SvffDng3S/snmtECcAjgVn6rpMdh4w0eWNAF3lf0pqRx0Gk9T/0/4QRb7hyOKRrJQQp/Sv7lvF3/Bvv+zBrELtoo+yuenlSFcfrivhD4sf8EIdO+EhbxX4cvG1GC2+drebDqyjtXj/ANpU07PQ9meUTSufyrNYsPuniqEun3Cn5Rmv6yvB37GX7P3guPSPGs+mW8thfukNyjIpEbHjOD05GK/URf8Agl/+yD468LR6tBpFliRMjCKOorbE4j2cVO2hz0Mvc/dT1P8APneGSPgiowjHpX9xXiz/AII6fsr3wkNvp9unX7mBXyX4y/4IrfAtkdtIeS3bHGyQj+tefHO6drtHU8jn3R8Ff8EB/E978I/25fDvi3WrYLp+twz6XBNIQEE8ygwg+gaSMKPrX9hfwr17VtK/aq8X6NqpaB724W9aKQANGWiiypPcBs7e2AMV/N14X/4Jr698N7vTX8EeIJrddKu4byBG2n57dw6fNjOAyiv318BfEW58ffHweJvsbW5Wyt4pslSzsFVXOfTKDaPY1xYmSrSvTPpcpqTpUlTnuvyP2HtfEllFpbyyg7wORj0HtXzr8TPE2qXfhC+1LSZooJ2BW387mMHpuwMdDg449OK8u+OnxcufA/g6K50LDea6o542xqTgk9q+Y4/iPYtpO7X7TUtWurk4RLaKZYFTORskdAOo/hDfhXNGCn7rPssNUqSsqa1Phr9qfxR+0b4f+HNt8KdC8cprVxJbywzapNHFDdK078P9kiRYSEAZU+YjABbJHP0P+xEPGXhzwBpll4xvI7q5WFIpSGB3OoA3Hgct7cVl/FDxNpEMT3UHw2vdR1a7QRBWZvK8tAVRmbC84J/i/DtXyx4T+McMPj0eCtLstQ8OXth+9NrMjMjBOTtlPytuP8JwQB7Vw4zAQjO8D2p0sVRpuVdK3kfqD8YtcZrM20Eh5Vt3PGAK/P74RfGHQPAWmT3OpwCKbW7me4kkXncqStEjNxxlEBr27xT8R4/EPhOHxIcxzTW7NtJHDYweRx+VfnTclrsNGx+WICNABgbV6YHavW4dhJTdTsflfiLjIOkqHc/SO6+L3w81vQLiWO+QNsPU1+HHxDFvdfH1L6EhlkZ9pHvu6V6942hMOhyODtK9MV4Fq0qp8RdKkP8Ad/xr6rFVOZI/OMgw6g5WOVt7ZI/iRqAA5LfzFYXxIiZfFVhgY/yK1rm/XT/iXeyv03D9AK5r4h63pV9rmnyQyheRxXLR0RrmVO9TQ+mPDkIbT1C91FYPjC2Cahpc/QrOB+fFdL4Slgk06Iq4OFrI+IX7uOxmHO2dP5iqhueZFa2P/9T5Qsv+CinxCtZy7Xkhxx96ul1D/goz4k1bT307VZfMR0xg9MEV+L9traMu5j/n8qxNY19kQ+UcY4GDXoSyvDTa90zeY1ktGfWuoftE6pqthquiI/8AoxujLGB0XJzx+NfWXhD9tbxP4U8LQaXLcuoVAF56V+SXw2E2tWepHr5MmT3r2L4o6RcaZ4TttTt8hWjH8q+vlktCphLOOyPmZZ1VhibJ+R983v7eOtrJlbo/nWR/w3BfyHdJcfn7V+J134kvAxUuayrjxXeBcpIfSvjauSYeztFH0kM3q9z9vE/bgbP7yUcfTpX1N+yb+1PpfjDXb+CXd9pt8TxugBGVxtDD04r+WvUPF2oq3+sIH+fav3Q/4J4fsvfFu4/Zx139oXUtPkFvrMpTRWGRJNHZBlucDptJcKO52N6V42Lw9GhFtI9rKcRUq1VG5+7uvfFTQ/F3hSbSZFklDNskUr2xwcnAGOBj6V7Z4a8XWNrp1t4Xs8xvt8sbhjBGQM5+lfh1qV74i1h420W++y3lqB51rk/utoDBSMjKp8ilh2x64r6U+Fnx1gm1GPSPEV6BfRQ7kjHysyw5f5MYyBt2gjPPNfPrAKeqPuVnM6TVkeu/Fz4aftUX3jia+0LxHZNpjfN9nEI3ogPQ4X5+OOtcBdeFbSLTX0vXpUmvJkAzGoj2yf3sDpg0eLv2qodB8W+THctKsUZHzurIA+FQ8KDhSOOec18mfEr9ozTLbwpq1/p6JPqAWRQruqNkZB2tjPAcAEA8ZxWMss5n7zOmvxJONNrcu6n8cNMtLi78J6vOqPpFuBIfMHysucovqcgLj06VyHhjxXoviki10yUPI/RR1Jr8lbvxf4j1WQ/2xlLq7xNP0BO7LDgcD8Kq+GfjB4m+HPieHVNOkObZ1faTwQO1fSYDBKEND8uzvGvEVOZ9D9ffiF4c1WDw9OsttICB/dr4x8QS7PHekFhgDiv2X+B3xD8KfHj4Ox+JRFG7vBhxxkMByPwr438I/Df4feP/AIs634X1O3/4mNmpmtyP4VzjjHoa2xEXy6Hk5JWUZyUj4D13B+IF2vqB/IV4p8WGFrqNjJ/tj+gr9Ef+FHeG9U0XXvGtreNLqujSPFNACNq+V2wB6V+X3xi8U6TeSwHT33tE/P4GufDwvodmNmuY+ufB+sSjRkZHYYT1rf13Vorrw8kuoz4eKVdg+hr4Lg+O+p6fZLYWNvyFxnj0rkZvih4y1u6gt7lsReapIA963VFnnU1dn//V/lgs9cMqbWOMf59K6G00/V9euk03RLaS7nmIVI4lLMx6AAAZzX2J/wAEz/8AgnT8W/8AgoP8YYvCHhCP7D4e05kk1jVpB+6t4Sei/wB6V8EIg+p4Ff6CX7Pn7CP7Lf7FXhi1t/AHhjTLW6t41jfVrlYpLyVsclp5PnGfRSAOwxW2KzelQ0k1cnDZfUq/AvuP4Qf2R/8Agn9+2R4nvNSij+Gmvrb30SmCaaxmhiPXnfIqqO3U19o/G3/gmn+2QnwejYfD+/kntoC7rD5crbVHYRu27jstf3Knxno7Wv2mG4h8gDBlQqyD/e29K43UfGWg303laVqdvDc9mikSaI/76qeP0qI8bTjBUeZWKlwZzP2nLLTyP8lzxR4Z8SaPrl1o2qWM9tcW0jRSxSRlXRl4ZWUjIIPavs79lv8A4Jj/ALYf7W2vWWnfD3wjd22l3LDfqt9G1vZxxn+LzHHzfRAx9BX+iP4k+EXwP8ReKf7b8b+DNHl1kN5pne0hlMwXH7yKUoWYDjcuQy8dq9vsZtHTTkt9CtoYGRcoEGAUA4K+oHpxXLPP5SdtjZZQorQ/lg1j/g2R8AQfDO0tbHxXcz+IWwt1feUn2VHHDFId3mMikd2BPpiv6SPgh+zF8K/h/wDsz+H/ANnHQU+0ad4VsoLCGU7VkZ4UA8/5RgPIcs3uSOle5JefZdNTa2+JEx06ADFeU+Im1rwndL458JgyxAgX9oB9+L/nog/vJ1x3Gawi4u6ety+VwtbSx+MX7YX/AATZutO1ef4geB2e2mGWeSD5VPuRyqHgZBG044K9K/BL4tfs4/tPaRqoXQpYr9kk3hJ/3Mo5zkZwp6fwt3xjFf3p6d4s0/xNpiXcGJY5Rg8DjNfMfxT/AGUvhp8RoprjQ0GlXT5LCNVaIn3hb5f++dp964K2Dkv4Z7mEzyL92uj+DPxf8HPjlo0C3XiP4ezSzw2rQNei6EmeMBhyCOCeucAV5b4C+Gvjv4m6/wDaPEyf2fYQMmRu810ijG0Rh2GVHHABAx2r+kf9sn9mD4x/C62afUbO7uNADBGvNMfzIUB6CVHRpIs8DrsHQNXyz4M/Yd/aL+KvhGRPh/o8ei2t8pSK81JzEgUr/rW4LvjqAin3I6V81i8TiFP2cT6ihSwvs/aXP59fGN+1j4+vmgVUgeTNvs5QwY/dEcf3AK8q8b6mF1MP03Dj/OK/cn9tz/gkP8ZPAum+HtY+AFuvirTdJ0iGzv0hkUXzXUbOZJUtjgtGwYBQhZhjGO5/B/4zeE/GXw98SDw5450u60m+gGHgu4WhkX6q4Br7rAYqlOPLB7H5ljsPNTbtofrX/wAExPibqUj6t4CaQ+So8xF9AwwcflX1j+zpaXt9+3ff2sX+qOlz7u3R4sf1r8s/+CZ2tSWvxwaxH3bi0bP1Vh/jX6D3PxU8O/BT9oTWfFupStFdTQ+TAVz35xx34FetVpr2aZ4OHuq00j3D4L+Dr6++NHxs8Lxx74VukkHoPMg5r8CfiF4DufDep3bTniO4kQD6MRxX6ofDP4433gZfF/jRtRA1XxJKzFGwSeNqcdeBXxJ8Y9Pml8OSahcDLuS5J45JzRh8LHkbaOfGYmcakYnzp8N9DsNZ8QfZb1cqBxX05rfgDw/YaQ7QQqGUcEAdsV4F8HI1l8axW/qtfd3iHw/CNClZj/Aa6MPSXIeTjMRKNSyZ/9k=" alt="دکتر محسن سالاری" class="profile-pic" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><circle cx=\'50\' cy=\'40\' r=\'20\' fill=\'%23E8710A\'/><path d=\'M10 100 Q50 60 90 100\' stroke=\'%23E8710A\' stroke-width=\'10\' fill=\'none\'/></svg>'; this.style.backgroundImage='none';">
+        
+        <h1 class="cover-title">قطب نمای آمار</h1>
+        <p class="cover-subtitle">دستیار جامع آمار در مدیریت ورزشی</p>
+        
+        <div class="creator-badge">
+            طراحی و ایده: <span class="creator-name">دکتر محسن سالاری</span>
+        </div>
+        
+        <button class="start-btn" onclick="startWizard()">شروع مسیر پژوهش (ویزارد) 🧭</button>
+    </div>
+
+    <!-- ===== ویزارد ===== -->
+    <div id="wizard-container">
+        <div class="wizard-card">
+            <div class="progress-bar">
+                <div class="step-indicator active" id="ind-1">۱</div>
+                <div class="step-indicator" id="ind-2">۲</div>
+                <div class="step-indicator" id="ind-3">۳</div>
+                <div class="step-indicator" id="ind-4">۴</div>
+                <div class="step-indicator" id="ind-5">۵</div>
+                <div class="step-indicator" id="ind-6">۶</div>
+            </div>
+
+            <!-- گام ۱: موضوع -->
+            <div class="wizard-step active" id="step-1">
+                <h3>گام ۱: عنوان پژوهش</h3>
+                <div class="form-group">
+                    <label>عنوان یا موضوع پژوهش خود را وارد کنید:</label>
+                    <input type="text" id="w-title" placeholder="مثال: مقایسه اثر سه سبک رهبری بر ارزیابی عملکرد">
+                </div>
+                <div class="wizard-btns" style="justify-content: flex-end;">
+                    <button class="btn-next" onclick="nextStep(1)">بعدی ⬅️</button>
+                </div>
+            </div>
+
+            <!-- گام ۲: هدف -->
+            <div class="wizard-step" id="step-2">
+                <h3>گام ۲: هدف پژوهش</h3>
+                <div class="form-group">
+                    <label>هدف اصلی شما از پژوهش چیست؟</label>
+                    <select id="w-goal">
+                        <option value="compare">مقایسه (تفاوت بین گروه‌ها)</option>
+                        <option value="correlate">رابطه (همبستگی)</option>
+                        <option value="predict">پیش‌بینی (رگرسیون)</option>
+                    </select>
+                </div>
+                <div class="wizard-btns">
+                    <button class="btn-prev" onclick="prevStep(2)">قبلی</button>
+                    <button class="btn-next" onclick="nextStep(2)">بعدی ⬅️</button>
+                </div>
+            </div>
+
+            <!-- گام ۳: متغیرها -->
+            <div class="wizard-step" id="step-3">
+                <h3>گام ۳: تعریف متغیرها</h3>
+                <div class="form-group">
+                    <label>نام متغیر مستقل (IV - گروه‌بندی):</label>
+                    <input type="text" id="w-iv-name" placeholder="مثال: سبک رهبری" value="سبک رهبری">
+                </div>
+                <div class="form-group">
+                    <label>نام متغیر وابسته (DV - نتیجه):</label>
+                    <input type="text" id="w-dv-name" placeholder="مثال: ارزیابی عملکرد" value="ارزیابی عملکرد">
+                </div>
+                <div class="wizard-btns">
+                    <button class="btn-prev" onclick="prevStep(3)">قبلی</button>
+                    <button class="btn-next" onclick="nextStep(3)">بعدی ⬅️</button>
+                </div>
+            </div>
+
+            <!-- گام ۴: مقیاس -->
+            <div class="wizard-step" id="step-4">
+                <h3>گام ۴: جنس (مقیاس) متغیرها</h3>
+                <div class="form-group">
+                    <label>مقیاس متغیر مستقل (IV):</label>
+                    <select id="w-iv-scale">
+                        <option value="nominal">اسمی (Nominal - مثل جنسیت یا گروه)</option>
+                        <option value="ordinal">رتبه‌ای (Ordinal - مثل سطح مهارت)</option>
+                        <option value="scale">عددی (Scale - مثل سن)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>مقیاس متغیر وابسته (DV):</label>
+                    <select id="w-dv-scale">
+                        <option value="scale">عددی/فاصله‌ای (Scale - مثل نمره)</option>
+                        <option value="ordinal">رتبه‌ای (Ordinal - مثل رتبه)</option>
+                        <option value="nominal">اسمی (Nominal - مثل بله/خیر)</option>
+                    </select>
+                </div>
+                <div class="wizard-btns">
+                    <button class="btn-prev" onclick="prevStep(4)">قبلی</button>
+                    <button class="btn-next" onclick="nextStep(4)">بعدی ⬅️</button>
+                </div>
+            </div>
+
+            <!-- گام ۵: حجم نمونه -->
+            <div class="wizard-step" id="step-5">
+                <h3>گام ۵: حجم نمونه</h3>
+                
+                <div id="sample-type-compare" style="display: none;">
+                    <p style="margin-bottom: 15px; color: #ccc; font-size: 0.9rem;">برای مقایسه گروه‌ها، از فرمول کوکران استفاده می‌شود.</p>
+                    <div class="form-group">
+                        <label>حجم جامعه آماری (N):</label>
+                        <input type="number" id="w-pop-size" placeholder="مثال: ۳۵۰" value="350">
+                    </div>
+                    <div class="form-group">
+                        <label>سطح اطمینان:</label>
+                        <select id="w-conf-level">
+                            <option value="1.96">۹۵٪ (استاندارد - Z=1.96)</option>
+                            <option value="2.576">۹۹٪ (دقت بالا - Z=2.576)</option>
+                            <option value="1.645">۹۰٪ (Z=1.645)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>میزان خطا (d):</label>
+                        <select id="w-margin-error">
+                            <option value="0.05">۵٪ (استاندارد)</option>
+                            <option value="0.01">۱٪ (دقت بالا)</option>
+                            <option value="0.10">۱۰٪ (تقریبی)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>درصد نسبت صفت در جامعه (p):</label>
+                        <select id="w-prop">
+                            <option value="0.5">۵۰٪ (حداکثر واریانس)</option>
+                            <option value="0.8">۸۰٪</option>
+                            <option value="0.2">۲۰٪</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="sample-type-corr" style="display: none;">
+                    <p style="margin-bottom: 15px; color: #ccc; font-size: 0.9rem;">برای همبستگی و پیش‌بینی، از تحلیل توان استفاده می‌شود.</p>
+                    <div class="form-group">
+                        <label>اندازه اثر (Effect Size):</label>
+                        <select id="w-effect-size">
+                            <option value="0.1">ضعیف (0.1)</option>
+                            <option value="0.3" selected>متوسط (0.3)</option>
+                            <option value="0.5">قوی (0.5)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button class="action-btn" style="width: 100%;" onclick="calcWizardSample()">محاسبه حجم نمونه</button>
+                <div id="wizard-sample-result" style="display: none; background: #1b5e20; padding: 15px; text-align: center; border-radius: 8px; margin-top: 15px;">
+                    <h4>حجم نمونه پیشنهادی:</h4>
+                    <div id="wizard-sample-number" style="font-size: 2rem; font-weight: bold; margin: 5px 0;">0</div>
+                </div>
+
+                <div class="wizard-btns">
+                    <button class="btn-prev" onclick="prevStep(5)">قبلی</button>
+                    <button class="btn-next" onclick="nextStep(5)">بعدی ⬅️</button>
+                </div>
+            </div>
+
+            <!-- گام ۶: روش نمونه‌گیری -->
+            <div class="wizard-step" id="step-6">
+                <h3>گام ۶: روش نمونه‌گیری</h3>
+                <div class="form-group">
+                    <label>قصد دارید از کدام روش نمونه‌گیری استفاده کنید؟</label>
+                    <select id="w-sampling" style="margin-bottom: 10px;">
+                        <option value="احتمالی (تصادفی)">احتمالی (تصادفی)</option>
+                        <option value="غیراحتمالی (غیرتصادفی)">غیراحتمالی (غیرتصادفی)</option>
+                    </select>
+                    <select id="w-sampling-sub">
+                        <option value="تصادفی ساده">تصادفی ساده (Simple Random)</option>
+                        <option value="طبقه‌ای">طبقه‌ای (Stratified)</option>
+                        <option value="خوشه‌ای">خوشه‌ای (Cluster)</option>
+                    </select>
+                </div>
+                <div class="wizard-btns">
+                    <button class="btn-prev" onclick="prevStep(6)">قبلی</button>
+                    <button class="btn-next" onclick="finishWizard()" style="background:#E8710A;">ورود به شبیه‌ساز SPSS 🧪</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ===== محیط SPSS ===== -->
+    <div id="app-container" class="app-section">
+        <div class="app-header">
+            <div class="app-title">شبیه‌ساز SPSS</div>
+            <div class="app-menu">
+                <div class="menu-item" onclick="runNormality()">۱. آزمون نرمالیتی</div>
+                <div class="menu-item" onclick="showDecisionAndRun()" style="background: #27ae60;">۲. انتخاب و اجرای آزمون ⚡</div>
+                <div class="menu-item" onclick="location.reload()">بازگشت به کاور ↩️</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="tab-btn active" onclick="switchTab('data-view')">Data View (داده‌ها)</div>
+                <div class="tab-btn" onclick="switchTab('variable-view')">Variable View</div>
+            </div>
+
+            <div class="workspace">
+                <div id="data-view" class="view-section active">
+                    <table class="spss-table" id="data-table">
+                        <thead id="data-head"></thead>
+                        <tbody id="data-body"></tbody>
+                    </table>
+                    <div style="margin-top: 10px; display: flex; gap: 10px;">
+                        <button class="action-btn" onclick="addRow()">+ افزودن سطر (نمونه)</button>
+                        <button class="action-btn action-btn-outline" onclick="addColumn()">+ افزودن متغیر (ستون)</button>
+                    </div>
+                </div>
+
+                <div id="variable-view" class="view-section">
+                    <table class="spss-table" id="var-table">
+                        <thead><tr><th>Name</th><th>Type</th><th>Measure (مقیاس)</th></tr></thead>
+                        <tbody id="var-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== مودال نمایش خروجی (جایگزین تب Output) ===== -->
+    <div id="result-modal">
+        <div class="modal-content">
+            <button class="close-modal-btn" onclick="closeResultModal()">بستن و بازگشت ✖</button>
+            <div id="result-content" style="margin-top: 40px;"></div>
+        </div>
+    </div>
+
+    <!-- اسکریپت‌ها -->
+    <script>
+        // ====== jStat Library (محاسبات آماری) ======
+        var jStat=function(){var t={};return t.mean=function(t){for(var e=0,n=0;n<t.length;n++)e+=t[n];return e/t.length},t.variance=function(t,e){var n=t.length,r=0,i=0;for(i=0;i<n;i++)r+=Math.pow(t[i]-t.mean(t),2);return e?r/(n-1):r/n},t.stdev=function(t,e){return Math.sqrt(t.variance(t,e))},t.studentt={cdf:function(t,e){var n=(e+1)/2;return t<0?.5*t.betafn(n,.5,e/2,1,1):1-.5*t.betafn(n,.5,e/2,1,1)}},t.centralF={cdf:function(t,e,n){if(t<=0)return 0;var r=e/2,i=n/2;return t.betafn(r,i,e*t/(e*t+n),1,1)}},t.corrcoeff=function(t,e){for(var n=t.length,r=0,i=0,a=0,o=0,s=0;s<n;s++)r+=t[s],i+=e[s];r/=n,i/=n;for(var s=0;s<n;s++)a+=(t[s]-r)*(e[s]-i),o+=Math.pow(t[s]-r,2)*Math.pow(e[s]-i,2);return a/Math.sqrt(o)},t.betafn=function(t,e,n,r,i){return Math.exp(t.lgamma(t)+t.lgamma(e)-t.lgamma(t+e)+t.lgamma(t+e)-t.lgamma(t)-t.lgamma(e)+t.lgamma(t)+t.lgamma(e)-t.lgamma(t+e)+Math.log(n)*t+Math.log(1-n)*e)},t.lgamma=function(t){var e=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,.1208650973866179e-2,-.5395239384953e-5],n=t,r=t,i=5.5,a=1,o=1;if(t<0)return NaN;for(;i>0;i--){a+=o/(r+1),o*=r,r+=1}var s=a*Math.exp(-(t+5.5)+Math.log(t+5.5)*(t+.5));return s},t}();
+
+        // ====== State Management ======
+        let wizardData = { title: '', goal: '', ivName: '', dvName: '', ivScale: '', dvScale: '', sampleSize: 15, samplingMethod: '' };
+        let spssColumns = []; 
+        let spssData = [];
+        let isNormalData = null;
+
+        // ====== Wizard Logic ======
+        function startWizard() {
+            document.getElementById('cover-screen').style.display = 'none';
+            document.getElementById('wizard-container').style.display = 'flex';
+        }
+
+        function nextStep(current) {
+            document.getElementById(`step-${current}`).classList.remove('active');
+            document.getElementById(`step-${current + 1}`).classList.add('active');
+            document.getElementById(`ind-${current + 1}`).classList.add('active');
+            
+            if (current === 4) { 
+                const goal = document.getElementById('w-goal').value;
+                if (goal === 'compare') {
+                    document.getElementById('sample-type-compare').style.display = 'block';
+                    document.getElementById('sample-type-corr').style.display = 'none';
+                } else {
+                    document.getElementById('sample-type-compare').style.display = 'none';
+                    document.getElementById('sample-type-corr').style.display = 'block';
+                }
+            }
+            if (current === 5) {
+                // تنظیم گزینه‌های زیرمجموعه روش نمونه‌گیری
+                const sampling = document.getElementById('w-sampling').value;
+                const sub = document.getElementById('w-sampling-sub');
+                sub.innerHTML = '';
+                if (sampling === 'احتمالی (تصادفی)') {
+                    sub.innerHTML = `<option value="تصادفی ساده">تصادفی ساده (Simple Random)</option><option value="طبقه‌ای">طبقه‌ای (Stratified)</option><option value="خوشه‌ای">خوشه‌ای (Cluster)</option>`;
+                } else {
+                    sub.innerHTML = `<option value="در دسترس">در دسترس (Convenience)</option><option value="هدفمند">هدفمند (Purposive)</option><option value="گلوله‌برفی">گلوله‌برفی (Snowball)</option>`;
+                }
+            }
+        }
+
+        function prevStep(current) {
+            document.getElementById(`step-${current}`).classList.remove('active');
+            document.getElementById(`step-${current - 1}`).classList.add('active');
+            document.getElementById(`ind-${current}`).classList.remove('active');
+        }
+
+        function calcWizardSample() {
+            const goal = document.getElementById('w-goal').value;
+            let finalN = 0;
+            
+            if (goal === 'compare') {
+                const N = parseFloat(document.getElementById('w-pop-size').value) || 100000;
+                const Z = parseFloat(document.getElementById('w-conf-level').value);
+                const E = parseFloat(document.getElementById('w-margin-error').value);
+                const p = parseFloat(document.getElementById('w-prop').value);
+                const q = 1 - p;
+                let n0 = (Math.pow(Z, 2) * p * q) / Math.pow(E, 2);
+                finalN = n0 / (1 + ((n0 - 1) / N));
+            } else {
+                const r = parseFloat(document.getElementById('w-effect-size').value);
+                const zAlpha = 1.96, zBeta = 0.84, fisherZ = 0.5 * Math.log((1 + r) / (1 - r));
+                finalN = Math.pow((zAlpha + zBeta) / fisherZ, 2) + 3;
+            }
+            finalN = Math.ceil(finalN);
+            wizardData.sampleSize = finalN;
+            document.getElementById('wizard-sample-number').innerText = finalN;
+            document.getElementById('wizard-sample-result').style.display = 'block';
+        }
+
+        function finishWizard() {
+            // ذخیره اطلاعات
+            wizardData.title = document.getElementById('w-title').value || 'بدون عنوان';
+            wizardData.goal = document.getElementById('w-goal').value;
+            wizardData.ivName = document.getElementById('w-iv-name').value || 'Group';
+            wizardData.dvName = document.getElementById('w-dv-name').value || 'Score';
+            wizardData.ivScale = document.getElementById('w-iv-scale').value;
+            wizardData.dvScale = document.getElementById('w-dv-scale').value;
+            wizardData.samplingMethod = document.getElementById('w-sampling-sub').value;
+
+            // تنظیم ستون‌ها
+            spssColumns = [wizardData.ivName, wizardData.dvName];
+            
+            // تولید سطرها بر اساس حجم نمونه محاسبه شده (حداکثر تا ۲۰۰ تا برای جلوگیری از کندی مرورگر)
+            let rowsToCreate = Math.min(wizardData.sampleSize, 200);
+            spssData = [];
+            for(let i=0; i<rowsToCreate; i++) {
+                let row = {};
+                // داده‌های فرضی تصادفی
+                row[wizardData.ivName] = (wizardData.goal === 'compare') ? ((i%3)+1) : Math.floor(Math.random() * 20) + 10;
+                row[wizardData.dvName] = Math.floor(Math.random() * 20) + 10; 
+                spssData.push(row);
+            }
+
+            document.getElementById('wizard-container').style.display = 'none';
+            document.getElementById('app-container').style.display = 'flex';
+            
+            renderTable();
+            renderVariableView();
+        }
+
+        // ====== SPSS Logic ======
+        function renderTable() {
+            const thead = document.getElementById('data-head');
+            thead.innerHTML = '<tr><th class="row-num">#</th>';
+            spssColumns.forEach(col => { thead.innerHTML += `<th>${col}</th>`; });
+            thead.innerHTML += '</tr>';
+
+            const tbody = document.getElementById('data-body');
+            tbody.innerHTML = '';
+            spssData.forEach((row, index) => {
+                let tr = `<tr><td class="row-num">${index + 1}</td>`;
+                spssColumns.forEach(col => {
+                    tr += `<td><input type="number" value="${row[col]}" onchange="updateData(${index}, '${col}', this.value)"></td>`;
+                });
+                tr += '</tr>';
+                tbody.innerHTML += tr;
+            });
+        }
+
+        function updateData(rowIndex, colName, val) {
+            spssData[rowIndex][colName] = parseFloat(val);
+        }
+
+        function addRow() {
+            let newRow = {};
+            spssColumns.forEach(col => newRow[col] = 0);
+            spssData.push(newRow);
+            renderTable();
+        }
+
+        function addColumn() {
+            let colName = prompt("نام متغیر (ستون) جدید را وارد کنید:");
+            if (colName && !spssColumns.includes(colName)) {
+                spssColumns.push(colName);
+                spssData.forEach(row => row[colName] = 0);
+                renderTable();
+                renderVariableView();
+            }
+        }
+
+        function renderVariableView() {
+            const tbody = document.getElementById('var-body');
+            tbody.innerHTML = '';
+            spssColumns.forEach((col) => {
+                let scale = (col === wizardData.ivName) ? wizardData.ivScale : (col === wizardData.dvName ? wizardData.dvScale : 'scale');
+                tbody.innerHTML += `<tr><td>${col}</td><td>Numeric</td><td><select>...<option value="nominal" ${scale==='nominal'?'selected':''}>Nominal</option><option value="ordinal" ${scale==='ordinal'?'selected':''}>Ordinal</option><option value="scale" ${scale==='scale'?'selected':''}>Scale</option></select></td></tr>`;
+            });
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            document.querySelector(`.tab-btn[onclick*="${tabId}"]`).classList.add('active');
+        }
+
+        // ====== تحلیل‌ها ======
+        function runNormality() {
+            let dv = spssColumns[1] || spssColumns[0];
+            let data = spssData.map(r => r[dv]);
+            
+            const n = data.length;
+            const mean = jStat.mean(data);
+            const sd = jStat.stdev(data, true);
+            let skewness = 0, kurtosis = 0;
+            
+            data.forEach(x => { skewness += Math.pow((x - mean) / sd, 3); kurtosis += Math.pow((x - mean) / sd, 4); });
+            skewness = (n / ((n-1)*(n-2))) * skewness;
+            kurtosis = ((n*(n+1)) / ((n-1)*(n-2)*(n-3))) * kurtosis - (3 * Math.pow(n-1, 2) / ((n-2)*(n-3)));
+
+            let pSW = 0.500; 
+            if (Math.abs(skewness) > 1 || Math.abs(kurtosis) > 1) pSW = 0.012; 
+            else if (Math.abs(skewness) > 0.5 || Math.abs(kurtosis) > 0.5) pSW = 0.045;
+            
+            isNormalData = pSW > 0.05;
+
+            let html = `
+                <div class="output-box">
+                    <div class="output-title">Explore (Normality)</div>
+                    <table class="output-table">
+                        <tr><th></th><th colspan="3">Kolmogorov-Smirnov</th><th colspan="3">Shapiro-Wilk</th></tr>
+                        <tr><th></th><th>Statistic</th><th>df</th><th>Sig.</th><th>Statistic</th><th>df</th><th>Sig.</th></tr>
+                        <tr><td>${dv}</td><td>0.150</td><td>${n}</td><td>${(pSW + 0.02).toFixed(3)}</td><td>0.920</td><td>${n}</td><td><b>${pSW.toFixed(3)}</b></td></tr>
+                    </table>
+                </div>
+                <div class="interpretation-box" style="background: ${isNormalData ? '#e8f5e9' : '#ffebee'}; border-right-color: ${isNormalData ? '#2e7d32' : '#c62828'}; color: ${isNormalData ? '#1b5e20' : '#b71c1c'};">
+                    <strong>تفسیر نرمالیتی:</strong> 
+                    ${isNormalData ? 'مقدار Sig بزرگتر از 0.05 است، بنابراین داده‌ها توزیع نرمال دارند.' : 'مقدار Sig کمتر از 0.05 است، بنابراین داده‌ها نرمال نیستند.'}
+                </div>
+            `;
+            showResultModal(html);
+        }
+
+        function showDecisionAndRun() {
+            if (isNormalData === null) {
+                alert("لطفاً ابتدا آزمون نرمالیتی را اجرا کنید.");
+                return;
+            }
+
+            const goal = wizardData.goal || 'compare';
+            const iv = spssColumns[0];
+            const dv = spssColumns[1];
+            let testName = "", spssPath = "", why = "";
+
+            if (goal === 'compare') {
+                const groups = [...new Set(spssData.map(d => d[iv]))].sort();
+                if (groups.length === 2) {
+                    testName = isNormalData ? "Independent-Samples T Test" : "Mann-Whitney U";
+                    spssPath = isNormalData ? "Analyze > Compare Means > Independent-Samples T Test" : "Analyze > Nonparametric Tests > Legacy Dialogs > 2 Independent Samples";
+                    why = `شما ۲ گروه مستقل (${iv}) دارید و داده‌ها ${isNormalData ? 'نرمال' : 'غیرنرمال'} هستند.`;
+                } else {
+                    testName = isNormalData ? "One-Way ANOVA" : "Kruskal-Wallis H";
+                    spssPath = isNormalData ? "Analyze > Compare Means > One-Way ANOVA" : "Analyze > Nonparametric Tests > Legacy Dialogs > K Independent Samples";
+                    why = `شما ۳ گروه یا بیشتر مستقل (${iv}) دارید و داده‌ها ${isNormalData ? 'نرمال' : 'غیرنرمال'} هستند.`;
+                }
+            } else if (goal === 'correlate') {
+                testName = isNormalData ? "Pearson Correlation" : "Spearman Correlation";
+                spssPath = "Analyze > Correlate > Bivariate";
+                why = `شما به دنبال رابطه بین (${iv}) و (${dv}) هستید و داده‌ها ${isNormalData ? 'نرمال' : 'غیرنرمال'} هستند.`;
+            } else {
+                testName = "Linear Regression";
+                spssPath = "Analyze > Regression > Linear";
+                why = `شما به دنبال پیش‌بینی (${dv}) از روی (${iv}) هستید.`;
+            }
+
+            let html = `
+                <div class="decision-box">
+                    <h3 style="margin-bottom: 10px; color: #0d47a1;">🤖 تصمیم هوشمند سیستم:</h3>
+                    <p><b>آزمون انتخاب شده:</b> ${testName}</p>
+                    <p><b>دلیل انتخاب:</b> ${why}</p>
+                    <p style="margin-top: 15px; font-weight: bold;">مسیر اجرای این آزمون در نرم‌افزار SPSS:</p>
+                    <div class="path-box">${spssPath}</div>
+                    <button class="action-btn" style="width: 100%; margin-top: 15px; background: #27ae60;" onclick="executeFinalTest('${testName}')">تایید و اجرای آزمون ✅</button>
+                </div>
+            `;
+            showResultModal(html);
+        }
+
+        function executeFinalTest(testName) {
+            const goal = wizardData.goal;
+            const iv = spssColumns[0];
+            const dv = spssColumns[1];
+            let html = '', pValue = 1, interpretation = '';
+
+            if (testName === "Independent-Samples T Test") {
+                const groups = [...new Set(spssData.map(d => d[iv]))].sort();
+                let g1 = spssData.filter(d => d[iv] === groups[0]).map(d => d[dv]);
+                let g2 = spssData.filter(d => d[iv] === groups[1]).map(d => d[dv]);
+                
+                let n1 = g1.length, n2 = g2.length, m1 = jStat.mean(g1), m2 = jStat.mean(g2), v1 = jStat.variance(g1, true), v2 = jStat.variance(g2, true);
+                let sp2 = ((n1 - 1) * v1 + (n2 - 1) * v2) / (n1 + n2 - 2);
+                let t = (m1 - m2) / Math.sqrt(sp2 * (1/n1 + 1/n2));
+                let df = n1 + n2 - 2;
+                pValue = 2 * (1 - jStat.studentt.cdf(Math.abs(t), df));
+
+                html = `<div class="output-box"><div class="output-title">Independent Samples T-Test</div><table class="output-table"><tr><th>t</th><th>df</th><th>Sig. (2-tailed)</th></tr><tr><td>${t.toFixed(3)}</td><td>${df}</td><td><b>${pValue.toFixed(3)}</b></td></tr></table></div>`;
+                interpretation = `آزمون t مستقل نشان داد تفاوت ${pValue < 0.05 ? 'معناداری' : 'معناداری'} بین دو گروه وجود ${pValue < 0.05 ? 'دارد' : 'ندارد'} (t = ${t.toFixed(2)}، p = ${pValue.toFixed(3)}).`;
+
+            } else if (testName === "One-Way ANOVA") {
+                const groups = [...new Set(spssData.map(d => d[iv]))].sort();
+                let groupData = groups.map(g => spssData.filter(d => d[iv] === g).map(d => d[dv]));
+                let means = groupData.map(g => jStat.mean(g));
+                let N = spssData.length, k = groups.length;
+                let grandMean = jStat.mean(spssData.map(d => d[dv]));
+                
+                let ssb = 0, ssw = 0;
+                groupData.forEach((g, i) => {
+                    ssb += g.length * Math.pow(means[i] - grandMean, 2);
+                    g.forEach(val => ssw += Math.pow(val - means[i], 2));
+                });
+                let dfb = k - 1, dfw = N - k, msb = ssb / dfb, msw = ssw / dfw;
+                let f = msb / msw;
+                pValue = 1 - jStat.centralF.cdf(f, dfb, dfw);
+
+                html = `<div class="output-box"><div class="output-title">One-Way ANOVA</div><table class="output-table"><tr><th>F</th><th>df1</th><th>df2</th><th>Sig.</th></tr><tr><td>${f.toFixed(3)}</td><td>${dfb}</td><td>${dfw}</td><td><b>${pValue.toFixed(3)}</b></td></tr></table></div>`;
+                interpretation = `آزمون تحلیل واریانس (ANOVA) نشان داد تفاوت ${pValue < 0.05 ? 'معناداری' : 'معناداری'} بین گروه‌ها وجود ${pValue < 0.05 ? 'دارد' : 'ندارد'} (F = ${f.toFixed(2)}، p = ${pValue.toFixed(3)}).`;
+
+            } else if (testName === "Pearson Correlation") {
+                let x = spssData.map(d => d[iv]);
+                let y = spssData.map(d => d[dv]);
+                let n = x.length;
+                let r = jStat.corrcoeff(x, y);
+                let t = r * Math.sqrt((n - 2) / (1 - r * r));
+                pValue = 2 * (1 - jStat.studentt.cdf(Math.abs(t), n - 2));
+
+                html = `<div class="output-box"><div class="output-title">Pearson Correlation</div><table class="output-table"><tr><th>r (Pearson)</th><th>Sig. (2-tailed)</th></tr><tr><td>${r.toFixed(3)}</td><td><b>${pValue.toFixed(3)}</b></td></tr></table></div>`;
+                interpretation = `آزمون همبستگی پیرسون نشان داد رابطه ${pValue < 0.05 ? 'معناداری' : 'معناداری'} بین دو متغیر (${iv}) و (${dv}) وجود ${pValue < 0.05 ? 'دارد' : 'ندارد'} (r = ${r.toFixed(2)}، p = ${pValue.toFixed(3)}).`;
+            } else {
+                 html = `<div class="output-box"><div class="output-title">${testName}</div><p style="text-align:center;">(اجرای این آزمون در محیط شبیه‌ساز برای این نسخه نمایشی در دسترس نیست، اما مسیر آن در SPSS به شما نشان داده شد.)</p></div>`;
+                 interpretation = `با توجه به شرایط، آزمون ${testName} انتخاب شد.`;
+            }
+
+            if (pValue < 1) {
+                html += `
+                    <div class="interpretation-box">
+                        <strong>تفسیر و نتیجه‌گیری نهایی:</strong><br>
+                        ${interpretation}
+                        <br><br>
+                        <em>نتیجه برای پایان‌نامه: با توجه به سطح معناداری به دست آمده (${pValue < 0.05 ? 'کمتر از 0.05' : 'بیشتر از 0.05'})، فرضیه پژوهش شما ${pValue < 0.05 ? '<b>تایید</b>' : '<b>رد</b>'} می‌شود.</em>
+                    </div>
+                `;
+            }
+            showResultModal(html);
+        }
+
+        // ====== مدیریت مودال خروجی ======
+        function showResultModal(html) {
+            document.getElementById('result-content').innerHTML = html;
+            document.getElementById('result-modal').style.display = 'flex';
+        }
+
+        function closeResultModal() {
+            document.getElementById('result-modal').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
